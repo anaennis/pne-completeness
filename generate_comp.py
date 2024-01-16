@@ -6,10 +6,7 @@ from scipy import integrate
 import random
 import matplotlib.patches as mpatches
 from astropy.io import ascii,fits
-from mpdaf.obj import WCS
 from astropy.wcs import utils
-import astropy.units as u
-import astropy.coordinates as coords
 from astropy.table import Table, hstack, Column
 from scipy import interpolate
 from scipy.integrate import simps
@@ -32,19 +29,21 @@ def idl_tabulate(x, f, p=5) :
 
 # first we generate a list of positions and magnitudes considering the shape of the luminosity function
 
-def generate_random(wv0, sigma, sli , num, magmin, magmax, xpix, ypix, show = True):
+def generate_random(wv0, sigma, sli , num, magmin, magmax, xpix, ypix, path, show ,rotate=False):
     
 # consider the velocity dispersion
 
-    mu, sigma = wv0, sigma # mean and standard deviation
-    s = np.random.normal(mu, sigma, num*sli)
+# consider the velocity dispersion
+    if wv0 != None and sigma != None:
+        mu, sigma = wv0, sigma # mean and standard deviation
+        s = np.random.normal(mu, sigma, num*sli)
         
     if show == True:
         count, bins, ignored = plt.hist(s, 20, density=True)
         plt.plot(bins, 1/(sigma * np.sqrt(2 * np.pi)) *
                 np.exp( - (bins - mu)**2 / (2 * sigma**2) ),
                     linewidth=2, color='k')
-        plt.vlines(5029.5,0,0.04,color='k')
+        plt.vlines(mu,0,0.04,color='k')
         plt.show()
             
             
@@ -75,10 +74,12 @@ def generate_random(wv0, sigma, sli , num, magmin, magmax, xpix, ypix, show = Tr
 # check
         
         if show == True:
+            plt.title('Ciardullo (1989) Luminosity function (input)')
             plt.plot(lumf[:,0],lumf[:,1])
+            plt.xlabel('$m_{5007}$')
+            plt.ylabel('$N_{PN}$')
             plt.show()
          
-# create sources in bins
 
         nbin = 18
         dm = (magmax-magmin)/nbin
@@ -107,7 +108,10 @@ def generate_random(wv0, sigma, sli , num, magmin, magmax, xpix, ypix, show = Tr
             
         
         if show == True:
-            plt.plot(cmag,numpar)
+            plt.title('Binned PNLF')
+            plt.xlabel('$m_{5007}$')
+            plt.ylabel('$N_{PN}$')
+            plt.bar(cmag,numpar,width=dm, edgecolor='w', linewidth=2)
             plt.show()        
         
         ocubin = idlwrap.fltarr(nbin)
@@ -126,7 +130,10 @@ def generate_random(wv0, sigma, sli , num, magmin, magmax, xpix, ypix, show = Tr
 
         
         if show == True:
-            plt.plot(cmag,np.log10(numpar))
+            plt.title('Binned PNLF (logarithmic)')
+            plt.xlabel('$m_{5007}$')
+            plt.ylabel('$\log_{10} N_{PN}$')
+            plt.bar(cmag,np.log10(numpar), width=dm, edgecolor='w', linewidth=2)
             plt.show()
        
         a = idlwrap.fltarr(3,num)
@@ -174,34 +181,42 @@ def generate_random(wv0, sigma, sli , num, magmin, magmax, xpix, ypix, show = Tr
 
         b = idlwrap.fltarr(2,num)
         for i in range(int(num)):
-            a[:,0][i] = x_pix * random.random() + 15
-            a[:,1][i] = y_pix * random.random() + 15
+            a[:,0][i] = x_pix * random.random() 
+            a[:,1][i] = y_pix * random.random() 
             b[:,0][i] = (a[:,0][i]*np.cos(-0.6)-a[:,1][i]*np.sin(-0.6))
             b[:,1][i] = (a[:,1][i]*np.cos(-0.6)+a[:,0][i]*np.sin(-0.6))+170
 
         
         if show == True:
-            plt.scatter(a[:,0],a[:,1],s=1)
+            sc=plt.scatter(a[:,0],a[:,1], s=3, c=a[:,2], vmin=magmin, vmax=magmax)
+            plt.title('Distribution on Detector')
+            plt.xlabel("X [pix]")
+            plt.ylabel("Y [pix]")
+            cb=plt.colorbar(sc)
+            cb.set_label('$m_{5007}$')
             plt.show()
 
-        binw = int((magmax-magmin)/dm)-1
-        result2 = np.histogram(magnipar,bins=binw,range=(magmin,magmax))
+#        binw = int((magmax-magmin)/dm)-1
+#        result2 = np.histogram(magnipar,bins=binw,range=(magmin,magmax))
 
         #plt.plot(cmag,result2[1])
         #plt.show()
         #plt.plot(lumf[:,0],np.log10(lumf[:,1]*dm))
         #plt.show()
-        
-        numbers = np.column_stack((b[:,0],b[:,1],a[:,2]))
-        
+ 
+
+        if rotate==True: numbers = np.column_stack((b[:,0],b[:,1],a[:,2]))
+        else: numbers = np.column_stack((a[:,0],a[:,1],a[:,2]))
+                
         
         
 # matching with the velocity dispersion
 
-        wv = (wv0-sli/2)+(1.25*p-1)
+        if wv0 != None and sigma != None:
+            wv = (wv0-sli/2)+(1.25*p-1)
 
-        indexes = np.where((s>wv)&(s<wv+1.25))
-        ar = s[indexes]
+            indexes = np.where((s>wv)&(s<wv+1.25))
+            ar = s[indexes]
     
         mg = np.array([[0,0,0,0]])
         for j in range(len(ar)):
@@ -211,4 +226,8 @@ def generate_random(wv0, sigma, sli , num, magmin, magmax, xpix, ypix, show = Tr
         mg = np.delete(mg,(0),axis=0)
 
         filename = 'cat_{}.dat'.format(p)
-        np.savetxt(filename,mg)
+        tab = Table(data=[mg[:,0], mg[:,1], mg[:,2]], names=('x0', 'y0', 'mag'))
+        tab.write(path+filename, format='ascii',overwrite=True)
+        
+    return tab
+        

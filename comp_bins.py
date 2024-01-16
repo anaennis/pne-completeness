@@ -6,7 +6,7 @@ import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
 from astropy.io import ascii
 from astropy.io import fits
-from mpdaf.obj import WCS
+from astropy.wcs import WCS
 from astropy.wcs import utils
 import astropy.units as u
 import astropy.coordinates as coords
