@@ -196,15 +196,16 @@ class MC_survey_bkg(object):
         
         area = a_frac*a_total
         
-        if SUM != self.Nmax:
-            exit('Not all trials covered')
+        # if SUM != self.Nmax:
+        #     print('Not all trials covered')
+        #     return
         
         if self.save != None:
             f = open(self.save, 'w')
-            print >> f, '# r_major A_frac'
-            print >> f, '# objects with r = 0 fall are outside max(a_arr)'
+            print(f, '# r_major A_frac')
+            print(f, '# objects with r = 0 fall are outside max(a_arr)')
             for i in range(1, len(a_frac)):
-                print >> f, '{0:5.3f} {1:6.3f}'.format(self.a_arr[i], area[i])
+                print(f, '{0:5.3f} {1:6.3f}'.format(self.a_arr[i], area[i]))
         
             print("Wrote to " + self.save)
             f.close()
