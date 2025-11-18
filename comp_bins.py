@@ -109,15 +109,15 @@ class MC_survey_bkg(object):
         coordinates = self.WCS.wcs_world2pix(np.array([[xMC, yMC]]), 0)
         xcoord = coordinates[0,0]
         ycoord = coordinates[0,1]
-        if int(ycoord) - 1 < 0 or int(xcoord) - 1 < 0:
+        if int(ycoord)  < 0 or int(xcoord)  < 0:
             return False
         else:
             try:
-                self.bkg[int(ycoord) - 1, int(xcoord) - 1]
-                if self.bkg[int(ycoord) - 1, int(xcoord) - 1] > self.bkg_tresh:
-                    return False
-                else:
+                self.bkg[int(ycoord), int(xcoord) ]
+                if self.bkg[int(ycoord), int(xcoord) ] > self.bkg_tresh:
                     return True
+                else:
+                    return False
             except IndexError:
                     return False
 
