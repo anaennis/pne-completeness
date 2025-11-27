@@ -1,3 +1,5 @@
+If using this code, please cite Ennis et al. 2025 (doi:10.48550/arXiv.2511.11479)
+
 This pipeline calculates the completeness fraction (recovery rate) for the detected Planetary Nebula (PNe) population in a given MUSE data cube. The process involves generating synthetic PNe, injecting them into a target image, running a detection routine on the synthetic image, and comparing the recovered sources to the input list.
 
 The pipeline includes Automated Modules (non-interactive .py scripts) and Interactive Checkpoints (Jupyter notebooks for visualization and manual tuning).
