@@ -23,9 +23,17 @@ The pipeline includes:
 ## Pipeline Workflow
 
 ### Step 0 (Optional): Image Preparation
-**Notebook**: `stitch.ipynb`
 
-If dealing with a mosaic of images or images with unusual shapes that make positioning artificial sources difficult, use this notebook to create a stitched reference image.
+Choose the appropriate notebook based on your image type:
+
+**For mosaics**: `stitch.ipynb`
+- Use when working with multiple images that need to be combined into a single mosaic
+- Stitches together multiple FITS images into a unified reference image
+
+**For edge issues**: `padding.ipynb`
+- Use when synthetic sources fall outside the image boundaries due to rotation or irregular image shapes
+- Adds 2-pixel NaN-filled borders on all sides of the image to prevent edge effects
+- Ensures generated sources near edges remain within the padded image footprint
 
 ### Step 1: Generate Synthetic Sources
 **Notebook**: `comp_gensrc_big.ipynb`
