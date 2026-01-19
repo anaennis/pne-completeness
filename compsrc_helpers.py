@@ -215,9 +215,12 @@ def generate_random(numtot, magmin, magmax, sli, im, wv0=None, sigma=None, show=
         random.shuffle(numbers[:, 2])
         mg = numbers
 
-        # Save catalogue
+        # Save catalogue (include photometric amplitude derived from m5007)
+        # m5007 relation (Jacoby 1989): m = -2.5 log10(F) - 13.74  =>  F = 10**(-0.4 * (m + 13.74))
+        mvals = np.array(mg[:, 2], dtype=float)
+
         filename = f'cat_{p}.dat'
-        tab = Table(data=[mg[:, 0], mg[:, 1], mg[:, 2]], names=('x_0', 'y_0', 'mag'))
+        tab = Table(data=[mg[:, 0], mg[:, 1], mvals], names=('x_0', 'y_0', 'mag'))
         tab.write(filename, format='ascii', overwrite=True)
 
         # Create synthetic FITS
@@ -232,12 +235,15 @@ def generate_random(numtot, magmin, magmax, sli, im, wv0=None, sigma=None, show=
         try:
             from photutils.datasets import make_noise_image, make_model_sources_image
             noise = make_noise_image(shape, distribution='gaussian', mean=mean, stddev=std)
+            # Convert magnitudes to fluxes using Jacoby (1989) and apply normalisation
+            normalisation = (np.pi * model.gamma**2 / (model.alpha - 1.))
+            tab['amplitude'] = (10**(-0.4 * (tab['mag'] + 13.74)) / normalisation) / np.power(10.0, -20)
             sources = tab['x_0', 'y_0', 'amplitude']
             stars = make_model_sources_image(shape, model, sources)
             OIII_flux[1].data = stars + OIII_flux[1].data
         except Exception:
-            # If photutils not available, skip source addition but still save image
-            pass
+            # If photutils not available or columns mismatch, skip source addition but still save image
+            print('Warning: photutils not available or source table incompatible; skipped source injection.')
 
         # === VISUALIZE SYNTHETIC IMAGE (optional) ===
         if show:
